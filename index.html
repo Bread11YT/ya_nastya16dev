@@ -1685,6 +1685,17 @@ dialog.rev-dialog::backdrop{
 }
 .rev-submit:hover{background:var(--wine-hover)}
 .rev-submit:active{transform:scale(.99)}
+.rev-submit:disabled{opacity:.65;cursor:progress}
+.rev-submit-err{
+  padding:12px 14px;
+  border-radius:12px;
+  background:#fdf3f2;
+  border:1px solid rgba(179,38,30,.35);
+  color:#931b15;
+  font-size:13.5px;
+  font-weight:500;
+}
+.rev-submit-err[hidden]{display:none}
 .rev-form-note{
   font-size:13px;
   color:var(--muted);
@@ -2157,24 +2168,19 @@ dialog.rev-dialog::backdrop{
 
     <input class="visually-hidden" type="text" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">
 
-    <button class="rev-submit" type="submit">Опубликовать отзыв</button>
-    <p class="rev-form-note">Отзыв сразу появится у вас на странице, а затем вы сможете в один клик отправить его Анастасии в Telegram для публикации для всех гостей.</p>
+    <div class="rev-submit-err" id="revSubmitError" role="alert" hidden></div>
+    <button class="rev-submit" id="revSubmitBtn" type="submit">Опубликовать отзыв</button>
+    <p class="rev-form-note">Отзыв сразу сохранится и станет виден всем посетителям сайта.</p>
   </form>
 
   <div class="rev-success" id="reviewSuccess" hidden>
-    <span class="rev-success-badge">Готово</span>
+    <span class="rev-success-badge">Опубликовано</span>
     <h2>Спасибо за тёплые слова!</h2>
-    <p id="revSuccessMsg">Ваш отзыв сохранён и уже виден в списке на этой странице. Чтобы он появился для всех посетителей сайта, отправьте его Анастасии в Telegram:</p>
+    <p id="revSuccessMsg">Ваш отзыв сохранён и уже отображается на сайте для всех посетителей.</p>
     <div class="rev-success-actions">
-      <a class="rev-btn-primary" id="revSendTg" href="https://t.me/ya_nastya16" target="_blank" rel="noopener">Отправить Анастасии в Telegram ↗</a>
-      <button type="button" class="rev-btn-secondary" id="revCopyText">Скопировать текст отзыва</button>
-      <button type="button" class="rev-btn-secondary" id="revDoneBtn">Вернуться к отзывам</button>
+      <button type="button" class="rev-btn-primary" id="revDoneBtn">Вернуться к отзывам</button>
+      <a class="rev-btn-secondary" id="revSendTg" href="https://t.me/ya_nastya16" target="_blank" rel="noopener" style="text-decoration:none">Написать Анастасии в Telegram ↗</a>
     </div>
-    <details class="rev-owner-details">
-      <summary>Для владельца сайта: JSON для reviews.json</summary>
-      <pre class="rev-json-pre"><code id="revJsonOut"></code></pre>
-      <button type="button" class="rev-btn-secondary" id="revCopyJson">Скопировать JSON</button>
-    </details>
   </div>
 </dialog>
 
@@ -2573,9 +2579,11 @@ dialog.rev-dialog::backdrop{
   if(yr)yr.textContent=String(new Date().getFullYear());
 })();
 
-// 5. Система отзывов: загрузка reviews.json, фильтры, рейтинг, доступная форма и Telegram-отправка
+// 5. Система отзывов: общая база Supabase, фильтры, рейтинг и доступная форма
 (function(){
-  var STORAGE_KEY='ya_nastya16_pending_reviews_v1';
+  var SUPABASE_URL='https://rxyqzdptojpwnidoliay.supabase.co';
+  var SUPABASE_KEY='sb_publishable_Apclnp0eOYGewSO7jmRyyg_IiVNFLj6';
+  var API_ENDPOINT=SUPABASE_URL+'/rest/v1/reviews';
   var VISIBLE_STEP=6;
   var TYPE_LABELS={
     individual:'Индивидуальная',
@@ -2608,27 +2616,22 @@ dialog.rev-dialog::backdrop{
   var form=document.getElementById('reviewForm');
   var successBox=document.getElementById('reviewSuccess');
   var nameInput=document.getElementById('revName');
-  var seriesSelect=document.getElementById('revSeries');
   var ratingInput=document.getElementById('revRating');
   var ratingOut=document.getElementById('revRatingOut');
   var textInput=document.getElementById('revText');
   var charCount=document.getElementById('revCharCount');
-  var sendTgLink=document.getElementById('revSendTg');
-  var copyTextBtn=document.getElementById('revCopyText');
-  var copyJsonBtn=document.getElementById('revCopyJson');
-  var jsonOut=document.getElementById('revJsonOut');
+  var submitBtn=document.getElementById('revSubmitBtn');
+  var submitErr=document.getElementById('revSubmitError');
   var doneBtn=document.getElementById('revDoneBtn');
   var fab=document.getElementById('fabWrite');
 
   if(!grid || !dlg || !form)return;
 
-  var publishedReviews=[];
-  var pendingReviews=loadPending();
+  var reviewsList=[];
   var activeFilter='all';
   var visibleLimit=VISIBLE_STEP;
   var loadError=false;
-  var lastSubmittedText='';
-  var lastSubmittedJson='';
+  var isSubmitting=false;
 
   var supportsAttr=CSS.supports('width','attr(value type(<number>), 0)');
   var supportsRound=CSS.supports('width','round(nearest, 1px, 1px)');
@@ -2651,20 +2654,17 @@ dialog.rev-dialog::backdrop{
     return dateFormatter ? dateFormatter.format(d) : iso;
   }
 
-  function loadPending(){
-    try{
-      var raw=localStorage.getItem(STORAGE_KEY);
-      var parsed=raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    }catch(e){
-      return [];
-    }
-  }
-
-  function savePending(list){
-    try{
-      localStorage.setItem(STORAGE_KEY,JSON.stringify(list));
-    }catch(e){}
+  function normalizeReview(row){
+    return {
+      id:row.id,
+      name:row.name || 'Гость',
+      shootType:row.shoot_type || row.shootType || 'other',
+      series:row.series || '',
+      seriesTitle:row.series_title || row.seriesTitle || '',
+      rating:Number(row.rating) || 5,
+      date:row.review_date || row.date || '',
+      text:row.text || ''
+    };
   }
 
   function syncMeter(meter,val){
@@ -2678,24 +2678,12 @@ dialog.rev-dialog::backdrop{
     meter.style.setProperty('--control-value',String(safe));
   }
 
-  function allReviews(){
-    var seenTexts=new Set(publishedReviews.map(function(r){
-      return (r.name||'').trim().toLowerCase()+'|'+(r.text||'').trim().toLowerCase();
-    }));
-    var activePending=pendingReviews.filter(function(r){
-      var key=(r.name||'').trim().toLowerCase()+'|'+(r.text||'').trim().toLowerCase();
-      return !seenTexts.has(key);
+  function sortedReviews(){
+    return reviewsList.slice().sort(function(a,b){
+      var d=String(b.date||'').localeCompare(String(a.date||''));
+      if(d!==0)return d;
+      return Number(b.id||0) - Number(a.id||0);
     });
-    if(activePending.length !== pendingReviews.length){
-      pendingReviews=activePending;
-      savePending(pendingReviews);
-    }
-    var sortedPublished=publishedReviews.slice().sort(function(a,b){
-      return String(b.date||'').localeCompare(String(a.date||''));
-    });
-    return activePending.map(function(r){
-      return Object.assign({},r,{pending:true});
-    }).concat(sortedPublished);
   }
 
   function updateSummary(list){
@@ -2704,7 +2692,7 @@ dialog.rev-dialog::backdrop{
       avgNumEl.textContent='—';
       syncMeter(avgMeter,0);
       avgLabel.textContent=loadError
-        ? 'Откройте сайт по HTTP для загрузки отзывов'
+        ? 'Не удалось загрузить отзывы'
         : 'Пока нет отзывов';
       return;
     }
@@ -2731,7 +2719,7 @@ dialog.rev-dialog::backdrop{
 
   function createReviewCard(rev){
     var li=document.createElement('li');
-    li.className='rev-card'+(rev.pending ? ' rev-card--pending' : '');
+    li.className='rev-card';
 
     var top=document.createElement('div');
     top.className='rev-card-top';
@@ -2744,23 +2732,10 @@ dialog.rev-dialog::backdrop{
     syncMeter(meter,Number(rev.rating)||5);
     top.appendChild(meter);
 
-    var badges=document.createElement('div');
-    badges.style.display='flex';
-    badges.style.flexWrap='wrap';
-    badges.style.gap='6px';
-
-    if(rev.pending){
-      var pBadge=document.createElement('span');
-      pBadge.className='rev-pending-badge';
-      pBadge.textContent='Ожидает публикации';
-      badges.appendChild(pBadge);
-    }
-
     var tag=document.createElement('span');
     tag.className='rev-tag';
     tag.textContent=TYPE_LABELS[rev.shootType] || TYPE_LABELS.other;
-    badges.appendChild(tag);
-    top.appendChild(badges);
+    top.appendChild(tag);
     li.appendChild(top);
 
     var quote=document.createElement('blockquote');
@@ -2789,37 +2764,21 @@ dialog.rev-dialog::backdrop{
 
     var seriesFolder=rev.series || '';
     var seriesName=rev.seriesTitle || SERIES_TITLES[seriesFolder] || '';
-    if((seriesFolder && document.querySelector('.card[data-folder="'+seriesFolder+'"]')) || rev.pending){
+    if(seriesFolder && document.querySelector('.card[data-folder="'+seriesFolder+'"]')){
       var actions=document.createElement('div');
       actions.className='rev-card-actions';
-
-      if(seriesFolder && document.querySelector('.card[data-folder="'+seriesFolder+'"]')){
-        var sBtn=document.createElement('button');
-        sBtn.type='button';
-        sBtn.className='rev-series-link';
-        sBtn.textContent='Серия: '+seriesName+' →';
-        sBtn.addEventListener('click',function(){
-          var targetCard=document.querySelector('.card[data-folder="'+seriesFolder+'"]');
-          if(targetCard){
-            targetCard._customTrigger=sBtn;
-            targetCard.click();
-          }
-        });
-        actions.appendChild(sBtn);
-      }
-
-      if(rev.pending){
-        var delBtn=document.createElement('button');
-        delBtn.type='button';
-        delBtn.className='rev-remove-draft';
-        delBtn.textContent='Удалить черновик';
-        delBtn.addEventListener('click',function(){
-          pendingReviews=pendingReviews.filter(function(item){return item.id!==rev.id});
-          savePending(pendingReviews);
-          renderReviews();
-        });
-        actions.appendChild(delBtn);
-      }
+      var sBtn=document.createElement('button');
+      sBtn.type='button';
+      sBtn.className='rev-series-link';
+      sBtn.textContent='Серия: '+seriesName+' →';
+      sBtn.addEventListener('click',function(){
+        var targetCard=document.querySelector('.card[data-folder="'+seriesFolder+'"]');
+        if(targetCard){
+          targetCard._customTrigger=sBtn;
+          targetCard.click();
+        }
+      });
+      actions.appendChild(sBtn);
       foot.appendChild(actions);
     }
 
@@ -2828,7 +2787,7 @@ dialog.rev-dialog::backdrop{
   }
 
   function renderReviews(){
-    var all=allReviews();
+    var all=sortedReviews();
     updateSummary(all);
     updateFilterCounts(all);
 
@@ -2851,13 +2810,9 @@ dialog.rev-dialog::backdrop{
       moreWrap.hidden=true;
     }
 
-    if(pendingReviews.length){
-      statusNote.textContent='У вас есть неподтверждённый отзыв — он виден только в этом браузере до публикации.';
-    }else if(loadError){
-      statusNote.textContent='Для загрузки reviews.json нужен HTTP-сервер (например, GitHub Pages).';
-    }else{
-      statusNote.textContent='';
-    }
+    statusNote.textContent=loadError
+      ? 'Показаны сохранённые отзывы (сервер временно недоступен).'
+      : '';
   }
 
   filterBtns.forEach(function(btn){
@@ -3026,6 +2981,15 @@ dialog.rev-dialog::backdrop{
     form.reset();
     form.hidden=false;
     successBox.hidden=true;
+    if(submitErr){
+      submitErr.hidden=true;
+      submitErr.textContent='';
+    }
+    if(submitBtn){
+      submitBtn.disabled=false;
+      submitBtn.textContent='Опубликовать отзыв';
+    }
+    isSubmitting=false;
     [nameInput,textInput].forEach(function(el){
       dirtyMap.delete(el);
       flagged.delete(el);
@@ -3064,14 +3028,21 @@ dialog.rev-dialog::backdrop{
     });
   }
 
-  // Отправка формы
-  form.addEventListener('submit',function(e){
+  // Отправка отзыва в Supabase
+  form.addEventListener('submit',async function(e){
     e.preventDefault();
+    if(isSubmitting)return;
+
     var honey=form.elements.website && form.elements.website.value;
     if(honey){
       form.hidden=true;
       successBox.hidden=false;
       return;
+    }
+
+    if(submitErr){
+      submitErr.hidden=true;
+      submitErr.textContent='';
     }
 
     checkTrimmedValidity(nameInput);
@@ -3093,83 +3064,81 @@ dialog.rev-dialog::backdrop{
     }
 
     var fd=new FormData(form);
-    var name=String(fd.get('name')||'').trim();
-    var shootType=String(fd.get('shootType')||'individual');
-    var series=String(fd.get('series')||'');
-    var seriesTitle=series ? (SERIES_TITLES[series] || '') : '';
-    var rating=Number(fd.get('rating')||5);
-    var text=String(fd.get('text')||'').trim();
-    var today=new Date().toISOString().slice(0,10);
-
-    var reviewObj={
-      id:'rev-'+Date.now(),
-      name:name,
-      shootType:shootType,
-      series:series,
-      seriesTitle:seriesTitle,
-      rating:rating,
-      date:today,
-      text:text
+    var payload={
+      name:String(fd.get('name')||'').trim(),
+      shoot_type:String(fd.get('shootType')||'individual'),
+      series:String(fd.get('series')||''),
+      series_title:String(fd.get('series')||'') ? (SERIES_TITLES[String(fd.get('series')||'')] || '') : '',
+      rating:Number(fd.get('rating')||5),
+      text:String(fd.get('text')||'').trim()
     };
 
-    pendingReviews.unshift(reviewObj);
-    savePending(pendingReviews);
-    activeFilter='all';
-    visibleLimit=VISIBLE_STEP;
-    renderReviews();
+    isSubmitting=true;
+    submitBtn.disabled=true;
+    submitBtn.textContent='Публикуем…';
 
-    var stars='★'.repeat(rating)+'☆'.repeat(5-rating);
-    var tgLines=[
-      'Привет, Настя! Хочу оставить отзыв для сайта:',
-      '',
-      'Имя: '+name,
-      'Формат: '+(TYPE_LABELS[shootType] || 'Съёмка')+(seriesTitle ? ' ('+seriesTitle+')' : ''),
-      'Оценка: '+rating+'/5 '+stars,
-      '',
-      text
-    ];
-    lastSubmittedText=tgLines.join('\n');
-    lastSubmittedJson=JSON.stringify(reviewObj,null,2);
+    try{
+      var res=await fetch(API_ENDPOINT,{
+        method:'POST',
+        headers:{
+          'apikey':SUPABASE_KEY,
+          'Content-Type':'application/json',
+          'Prefer':'return=representation'
+        },
+        body:JSON.stringify(payload)
+      });
+      if(!res.ok){
+        throw new Error('HTTP '+res.status);
+      }
+      var rows=await res.json();
+      var saved=Array.isArray(rows) && rows[0] ? normalizeReview(rows[0]) : normalizeReview(Object.assign({},payload,{
+        id:Date.now(),
+        review_date:new Date().toISOString().slice(0,10)
+      }));
 
-    sendTgLink.href='https://t.me/ya_nastya16?text='+encodeURIComponent(lastSubmittedText);
-    jsonOut.textContent=lastSubmittedJson;
-    copyTextBtn.textContent='Скопировать текст отзыва';
-    copyJsonBtn.textContent='Скопировать JSON';
+      reviewsList.unshift(saved);
+      activeFilter='all';
+      visibleLimit=VISIBLE_STEP;
+      loadError=false;
+      renderReviews();
 
-    form.hidden=true;
-    successBox.hidden=false;
-    sendTgLink.focus();
+      form.hidden=true;
+      successBox.hidden=false;
+      doneBtn.focus();
+    }catch(err){
+      if(submitErr){
+        submitErr.textContent='Не удалось сохранить отзыв. Проверьте интернет-соединение и попробуйте ещё раз.';
+        submitErr.hidden=false;
+      }
+    }finally{
+      isSubmitting=false;
+      submitBtn.disabled=false;
+      submitBtn.textContent='Опубликовать отзыв';
+    }
   });
 
-  function wireCopy(btn,getText,defaultLabel){
-    btn.addEventListener('click',async function(){
-      var val=getText();
-      if(!val)return;
-      try{
-        await navigator.clipboard.writeText(val);
-        btn.textContent='Скопировано ✓';
-        setTimeout(function(){btn.textContent=defaultLabel},2200);
-      }catch(e){
-        btn.textContent='Не удалось скопировать';
-      }
-    });
-  }
-  wireCopy(copyTextBtn,function(){return lastSubmittedText},'Скопировать текст отзыва');
-  wireCopy(copyJsonBtn,function(){return lastSubmittedJson},'Скопировать JSON');
-
-  // Загрузка отзывов из reviews.json
-  fetch('reviews.json',{cache:'no-cache'})
+  // Загрузка отзывов из Supabase (с фоллбэком на reviews.json)
+  fetch(API_ENDPOINT+'?select=id,name,shoot_type,series,series_title,rating,review_date,text&approved=eq.true&order=review_date.desc,id.desc',{
+    headers:{'apikey':SUPABASE_KEY},
+    cache:'no-cache'
+  })
     .then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
       return r.json();
     })
     .then(function(data){
-      if(Array.isArray(data))publishedReviews=data;
+      if(Array.isArray(data))reviewsList=data.map(normalizeReview);
       renderReviews();
     })
     .catch(function(){
       loadError=true;
-      renderReviews();
+      fetch('reviews.json',{cache:'no-cache'})
+        .then(function(r){return r.ok ? r.json() : []})
+        .then(function(fallback){
+          if(Array.isArray(fallback))reviewsList=fallback.map(normalizeReview);
+          renderReviews();
+        })
+        .catch(function(){renderReviews()});
     });
 })();
 </script>
