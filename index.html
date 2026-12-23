@@ -38,8 +38,24 @@
   --wine-light:#e898aa;
   --line-light:#e5dfd9;
   --line-dark:rgba(255,255,255,.12);
+  --star-filled:#b57712;
+  --star-empty:#948b84;
+  --icon-star-filled:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.15l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95z'/%3E%3C/svg%3E");
+  --icon-star-empty:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.7' stroke-linejoin='round' d='M12 2.8l2.7 5.47 6.03.88-4.36 4.25 1.03 6.01L12 16.57l-5.4 2.84 1.03-6.01L3.27 9.15l6.03-.88z'/%3E%3C/svg%3E");
   --pad:clamp(20px,6vw,96px);
   --serif:'Lora',Georgia,'Times New Roman',serif;
+}
+
+.visually-hidden:where(:not(:focus-within,:active)){
+  position:absolute!important;
+  clip-path:inset(50%)!important;
+  overflow:hidden!important;
+  width:1px!important;
+  height:1px!important;
+  margin:-1px!important;
+  padding:0!important;
+  border:0!important;
+  white-space:nowrap!important;
 }
 
 *{box-sizing:border-box;margin:0}
@@ -437,7 +453,7 @@ section{
   position:relative;
   background:var(--ink);
   color:#fff;
-  border-radius:clamp(22px,3vw,36px) clamp(22px,3vw,36px) 0 0;
+  border-radius:clamp(22px,3vw,36px);
   padding-top:clamp(68px,8.5vw,120px);
   padding-bottom:clamp(72px,9vw,124px);
 }
@@ -1090,6 +1106,683 @@ dialog.sess::backdrop{background:var(--ink-deep)}
   letter-spacing:.03em;
 }
 
+/* ОТЗЫВЫ */
+.reviews{
+  background:linear-gradient(180deg,var(--bg-warm) 0%,var(--bg) 16%,var(--bg) 100%);
+  padding-top:clamp(72px,9vw,132px);
+  padding-bottom:clamp(76px,9.5vw,136px);
+}
+.reviews-head{
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+  gap:clamp(24px,6vw,88px);
+  align-items:end;
+  margin-bottom:clamp(32px,4.5vw,52px);
+}
+.reviews-head h2{
+  font-size:clamp(30px,4.2vw,54px);
+  font-weight:700;
+}
+.reviews-summary{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px 24px;
+  padding:20px 24px;
+  border-radius:18px;
+  background:var(--bg-warm);
+  border:1px solid var(--line-light);
+}
+.rev-score-wrap{
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.rev-score-num{
+  font-size:clamp(32px,3.6vw,44px);
+  font-weight:700;
+  line-height:1;
+  letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+.rev-score-meta{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.rev-score-count{
+  font-size:13px;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.rev-open-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:48px;
+  padding:12px 24px;
+  border:0;
+  border-radius:999px;
+  background:var(--wine);
+  color:#fff;
+  font-weight:600;
+  font-size:15px;
+  cursor:pointer;
+  transition:background .2s,transform .15s;
+}
+.rev-open-btn:hover{background:var(--wine-hover)}
+.rev-open-btn:active{transform:scale(.98)}
+
+/* Звёздный рейтинг (read-only meter + interactive range) */
+.rating{
+  --star-size:1.2rem;
+  --max:attr(max type(<number>),5);
+  --control-value:attr(value type(<number>),0);
+  --_offset:0px;
+  --_dir:to right;
+  --_edge:left;
+  --_clip-left:var(--_offset);
+  --_clip-right:0px;
+  --_display-value:var(--control-value);
+  --_fill-stop:calc(var(--_offset) + var(--_display-value) * var(--star-size));
+  --_stars-bg:linear-gradient(var(--_dir),var(--star-filled) var(--_fill-stop),var(--star-empty) 0);
+  --_mask-empty:var(--icon-star-empty) 0 0 / var(--star-size) var(--star-size) repeat-x;
+  --_mask-filled:var(--icon-star-filled) 0 0 / var(--star-size) var(--star-size) repeat-x;
+  --_mask-clip:linear-gradient(var(--_dir),#000 var(--_fill-stop),transparent 0);
+  inline-size:calc(var(--star-size) * var(--max));
+  block-size:var(--star-size);
+}
+.rating--md{--star-size:1.35rem}
+.rating--lg{--star-size:clamp(2.25rem,8vw,2.75rem)}
+@supports not (width:attr(value type(<number>),0)){
+  .rating{
+    --min:0;
+    --max:5;
+    --step:1;
+    --control-value:var(--min);
+  }
+  input[type="range"].rating{
+    --min:1;
+    --control-value:5;
+  }
+}
+@media(forced-colors:active){
+  .rating{
+    --star-filled:light-dark(CanvasText,Highlight);
+    --star-empty:color-mix(in srgb,CanvasText 40%,Canvas);
+    forced-color-adjust:none;
+  }
+  .rating::-webkit-meter-bar,
+  .rating::-webkit-slider-runnable-track,
+  .rating::-webkit-slider-thumb,
+  .rating::-moz-meter-bar,
+  .rating::-moz-range-track,
+  .rating::-moz-range-thumb{forced-color-adjust:none}
+}
+meter.rating{
+  appearance:none;
+  display:block;
+  padding:0;
+  border:0;
+  background:var(--_stars-bg);
+  -webkit-mask:var(--_mask-empty) add,var(--_mask-clip) intersect,var(--_mask-filled);
+  mask:var(--_mask-empty) add,var(--_mask-clip) intersect,var(--_mask-filled);
+  -webkit-mask-position:var(--_edge) 0 top 0,0 0,var(--_edge) 0 top 0;
+  mask-position:var(--_edge) 0 top 0,0 0,var(--_edge) 0 top 0;
+}
+meter.rating::-moz-meter-bar{appearance:none;border:0;background:none}
+meter.rating::-webkit-meter-bar,
+meter.rating::-webkit-meter-optimum-value,
+meter.rating::-webkit-meter-suboptimum-value,
+meter.rating::-webkit-meter-even-less-good-value{appearance:none;border:0;background:none}
+meter.rating::-webkit-meter-bar{block-size:100%;inline-size:100%}
+
+input[type="range"].rating{
+  --min:attr(min type(<number>),1);
+  --step:attr(step type(<number>),1);
+  --_offset:max(0px,calc((var(--step) - var(--min)) * var(--star-size)));
+  --_raw-preview:calc(var(--min) - var(--step) / 2 + var(--pointer-x) * (var(--max) - var(--min) + var(--step)));
+  --_preview-value:clamp(var(--min),round(nearest,var(--_raw-preview),var(--step)),var(--max));
+  --_display-value:var(--_preview-value,var(--control-value));
+  inline-size:calc(var(--_offset) + var(--max) * var(--star-size));
+  min-height:48px;
+  appearance:none;
+  margin:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+}
+input[type="range"].rating::-webkit-slider-runnable-track{
+  block-size:var(--star-size);
+  background:var(--_stars-bg);
+  -webkit-mask:var(--_mask-empty) add,var(--_mask-clip) intersect,var(--_mask-filled);
+  mask:var(--_mask-empty) add,var(--_mask-clip) intersect,var(--_mask-filled);
+  -webkit-mask-position:var(--_edge) var(--_offset) top 0,0 0,var(--_edge) var(--_offset) top 0;
+  mask-position:var(--_edge) var(--_offset) top 0,0 0,var(--_edge) var(--_offset) top 0;
+  clip-path:inset(0 var(--_clip-right) 0 var(--_clip-left));
+}
+input[type="range"].rating::-moz-range-track{
+  block-size:var(--star-size);
+  background:var(--_stars-bg);
+  mask:var(--_mask-empty) add,var(--_mask-clip) intersect,var(--_mask-filled);
+  mask-position:var(--_edge) var(--_offset) top 0,0 0,var(--_edge) var(--_offset) top 0;
+  clip-path:inset(0 var(--_clip-right) 0 var(--_clip-left));
+}
+input[type="range"].rating::-webkit-slider-thumb{
+  appearance:none;
+  inline-size:calc(var(--step) * var(--star-size));
+  block-size:100%;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+input[type="range"].rating::-moz-range-thumb{
+  inline-size:calc(var(--step) * var(--star-size));
+  block-size:100%;
+  border:0;
+  background:transparent;
+}
+
+/* Фильтры и сетка отзывов */
+.rev-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px 20px;
+  padding-bottom:24px;
+  margin-bottom:28px;
+  border-bottom:1px solid var(--line-light);
+}
+.rev-filters{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.rev-filter-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:44px;
+  padding:0 18px;
+  border-radius:999px;
+  border:1px solid var(--line-light);
+  background:var(--bg);
+  color:var(--ink-soft);
+  font-size:14px;
+  font-weight:500;
+  cursor:pointer;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.rev-filter-btn:hover{
+  border-color:var(--ink);
+  color:var(--ink);
+}
+.rev-filter-btn[aria-pressed="true"]{
+  background:var(--ink);
+  border-color:var(--ink);
+  color:#fff;
+}
+.rev-filter-count{
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  opacity:.72;
+}
+.rev-status-note{
+  font-size:13.5px;
+  color:var(--muted);
+}
+
+.rev-grid{
+  list-style:none;
+  padding:0;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(16px,2vw,24px);
+}
+.rev-card{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:18px;
+  padding:clamp(22px,2.4vw,28px);
+  border-radius:16px;
+  background:var(--bg-warm);
+  border:1px solid var(--line-light);
+  transition:border-color .2s,transform .2s;
+}
+.rev-card:hover{
+  border-color:#d4cbc3;
+}
+.rev-card--pending{
+  border-style:dashed;
+  border-color:rgba(122,22,48,.38);
+  background:#fbf7f8;
+}
+.rev-card-top{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.rev-tag{
+  display:inline-flex;
+  align-items:center;
+  padding:4px 11px;
+  border-radius:999px;
+  background:#ebe5df;
+  color:var(--ink-soft);
+  font-size:12px;
+  font-weight:500;
+}
+.rev-pending-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:4px 10px;
+  border-radius:999px;
+  background:rgba(122,22,48,.1);
+  color:var(--wine);
+  font-size:11.5px;
+  font-weight:600;
+}
+.rev-quote{
+  font-size:clamp(15px,1.25vw,16.5px);
+  line-height:1.6;
+  color:var(--ink-soft);
+  flex:1;
+}
+.rev-card-foot{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding-top:14px;
+  border-top:1px solid var(--line-light);
+}
+.rev-author-row{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+}
+.rev-author{
+  font-weight:600;
+  font-size:15px;
+  color:var(--ink);
+}
+.rev-date{
+  font-size:13px;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.rev-card-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 12px;
+}
+.rev-series-link{
+  display:inline-flex;
+  align-items:center;
+  min-height:36px;
+  padding:0;
+  border:0;
+  background:none;
+  color:var(--wine);
+  font-size:13.5px;
+  font-weight:600;
+  cursor:pointer;
+  text-decoration:none;
+  transition:color .2s;
+}
+.rev-series-link:hover{color:var(--wine-hover);text-decoration:underline}
+.rev-remove-draft{
+  border:0;
+  background:none;
+  color:var(--muted);
+  font-size:12.5px;
+  cursor:pointer;
+  padding:6px 0;
+  min-height:36px;
+}
+.rev-remove-draft:hover{color:var(--wine)}
+
+.rev-empty{
+  padding:40px 24px;
+  text-align:center;
+  border-radius:16px;
+  border:1px dashed var(--line-light);
+  color:var(--muted);
+}
+.rev-more-wrap{
+  margin-top:28px;
+  display:flex;
+  justify-content:center;
+}
+.rev-more-btn{
+  min-height:48px;
+  padding:0 28px;
+  border-radius:999px;
+  border:1px solid var(--ink);
+  background:transparent;
+  color:var(--ink);
+  font-weight:600;
+  font-size:15px;
+  cursor:pointer;
+  transition:background .2s,color .2s;
+}
+.rev-more-btn:hover{background:var(--ink);color:#fff}
+
+/* МОДАЛЬНОЕ ОКНО ОТЗЫВА */
+dialog.rev-dialog{
+  margin:auto;
+  border:0;
+  padding:0;
+  width:min(580px,calc(100vw - 24px));
+  max-height:min(90dvh,780px);
+  border-radius:22px;
+  background:var(--bg);
+  color:var(--ink);
+  box-shadow:0 28px 80px rgba(19,16,16,.34);
+  overflow-y:auto;
+}
+dialog.rev-dialog:modal{overscroll-behavior:contain}
+dialog.rev-dialog::backdrop{
+  background:rgba(19,16,16,.68);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  overflow:hidden;
+  overscroll-behavior:contain;
+}
+.rev-dlg-head{
+  position:sticky;
+  top:0;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:20px 24px 16px;
+  background:rgba(255,255,255,.94);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line-light);
+}
+.rev-dlg-title{
+  font-size:clamp(22px,3vw,28px);
+  font-weight:700;
+}
+.rev-dlg-close{
+  flex-shrink:0;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  border:1px solid var(--line-light);
+  background:var(--bg-warm);
+  color:var(--ink);
+  font-size:18px;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.rev-dlg-close:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.rev-form{
+  padding:22px 24px 26px;
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+.rev-field{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:6px;
+}
+.rev-label{
+  font-size:14.5px;
+  font-weight:600;
+  color:var(--ink);
+}
+.rev-req{color:var(--wine)}
+.rev-hint{
+  font-size:13px;
+  color:var(--muted);
+}
+.rev-input,
+.rev-select,
+.rev-textarea{
+  width:100%;
+  font:inherit;
+  font-size:max(1rem,1em);
+  color:var(--ink);
+  background:var(--bg);
+  border:1px solid #8a817c;
+  border-radius:12px;
+  padding:12px 14px;
+  min-height:48px;
+  scroll-margin-top:88px;
+  transition:border-color .2s,background-color .2s;
+}
+.rev-textarea{
+  min-height:118px;
+  resize:vertical;
+  line-height:1.5;
+}
+.rev-input:focus-visible,
+.rev-select:focus-visible,
+.rev-textarea:focus-visible{
+  outline:2px solid var(--wine);
+  outline-offset:2px;
+  border-color:var(--wine);
+}
+:is(.rev-input,.rev-textarea):is(:user-invalid,.user-invalid-fallback){
+  border-color:#b3261e;
+  background:#fdf3f2;
+}
+:is(.rev-input,.rev-textarea):is(:user-valid,.user-valid-fallback){
+  border-color:#2e6f40;
+}
+.rev-error{
+  display:none;
+  font-size:13.5px;
+  color:#b3261e;
+  font-weight:500;
+}
+:is(.rev-input,.rev-textarea):is(:user-invalid,.user-invalid-fallback) + .rev-error{
+  display:block;
+}
+.rev-fieldset{
+  border:0;
+  padding:0;
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.rev-fieldset legend{
+  font-size:14.5px;
+  font-weight:600;
+  color:var(--ink);
+  margin-bottom:4px;
+}
+.rev-radio-group{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.rev-radio-item{
+  position:relative;
+}
+.rev-radio-item input{
+  position:absolute;
+  opacity:0;
+  width:1px;
+  height:1px;
+}
+.rev-radio-item label{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:0 16px;
+  border-radius:999px;
+  border:1px solid #8a817c;
+  background:var(--bg);
+  font-size:14px;
+  font-weight:500;
+  cursor:pointer;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.rev-radio-item input:checked + label{
+  background:var(--ink);
+  border-color:var(--ink);
+  color:#fff;
+}
+.rev-radio-item input:focus-visible + label{
+  outline:2px solid var(--wine);
+  outline-offset:2px;
+}
+.rev-rating-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px 16px;
+}
+.rev-rating-out{
+  font-size:15px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink-soft);
+}
+.rev-char-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.rev-char-count{
+  font-size:12.5px;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  margin-left:auto;
+}
+.rev-submit{
+  width:100%;
+  min-height:52px;
+  border:0;
+  border-radius:999px;
+  background:var(--wine);
+  color:#fff;
+  font-size:15.5px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .2s,transform .15s;
+}
+.rev-submit:hover{background:var(--wine-hover)}
+.rev-submit:active{transform:scale(.99)}
+.rev-form-note{
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.48;
+  text-align:center;
+}
+
+.rev-success{
+  padding:26px 24px 28px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.rev-success[hidden],
+.rev-form[hidden]{display:none}
+.rev-success-badge{
+  display:inline-flex;
+  align-self:flex-start;
+  padding:5px 12px;
+  border-radius:999px;
+  background:rgba(46,111,64,.12);
+  color:#1f5830;
+  font-size:13px;
+  font-weight:600;
+}
+.rev-success h2{
+  font-size:clamp(22px,3vw,26px);
+  font-weight:700;
+}
+.rev-success p{
+  font-size:15px;
+  color:var(--ink-soft);
+  line-height:1.55;
+}
+.rev-success-actions{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-top:4px;
+}
+.rev-btn-primary{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:50px;
+  padding:12px 22px;
+  border-radius:999px;
+  background:var(--wine);
+  color:#fff;
+  font-weight:600;
+  font-size:15px;
+  text-decoration:none;
+  text-align:center;
+  border:0;
+  cursor:pointer;
+  transition:background .2s;
+}
+.rev-btn-primary:hover{background:var(--wine-hover)}
+.rev-btn-secondary{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:46px;
+  padding:10px 20px;
+  border-radius:999px;
+  border:1px solid var(--line-light);
+  background:var(--bg-warm);
+  color:var(--ink);
+  font-weight:600;
+  font-size:14.5px;
+  cursor:pointer;
+  transition:border-color .2s,background .2s;
+}
+.rev-btn-secondary:hover{border-color:var(--ink)}
+.rev-owner-details{
+  margin-top:6px;
+  padding:12px 14px;
+  border-radius:12px;
+  background:var(--bg-warm);
+  border:1px solid var(--line-light);
+  font-size:13.5px;
+}
+.rev-owner-details summary{
+  cursor:pointer;
+  font-weight:600;
+  color:var(--ink-soft);
+}
+.rev-json-pre{
+  margin:10px 0;
+  padding:12px;
+  border-radius:8px;
+  background:#1a1717;
+  color:#f2eeea;
+  font-size:12px;
+  overflow-x:auto;
+  line-height:1.45;
+}
+
 /* МЯГКОЕ ПОЯВЛЕНИЕ СЕКЦИЙ ПРИ СКРОЛЛЕ */
 .reveal{
   opacity:0;
@@ -1101,12 +1794,20 @@ dialog.sess::backdrop{background:var(--ink-deep)}
   transform:none;
 }
 
+@media(max-width:1080px){
+  .rev-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:900px){
-  .about,.two,.prices>.lead,.shoot-head{grid-template-columns:1fr}
+  .about,.two,.prices>.lead,.shoot-head,.reviews-head{grid-template-columns:1fr}
   .two-col--offset{margin-top:0}
   .price-box{width:100%}
   .links{grid-template-columns:1fr;max-width:380px}
   .carousel-arrows{display:none}
+}
+@media(max-width:640px){
+  .rev-grid{grid-template-columns:1fr}
+  .reviews-summary{width:100%}
+  .rev-open-btn{width:100%}
 }
 @media(max-width:760px){
   .hero{height:120vh;height:120svh}
@@ -1131,7 +1832,7 @@ dialog.sess::backdrop{background:var(--ink-deep)}
   .hero-pic img{transform:none!important}
   .reveal{opacity:1;transform:none;transition:none}
   .card.is-loading .cover,.sess-skeleton{animation:none}
-  .site-nav,.fab-write,.card .cover-img,.lb-stage img{transition:none}
+  .site-nav,.fab-write,.card .cover-img,.lb-stage img,.rev-card{transition:none}
 }
 </style>
 </head>
@@ -1140,6 +1841,7 @@ dialog.sess::backdrop{background:var(--ink-deep)}
 <nav class="site-nav" id="siteNav" aria-label="Навигация по странице">
   <a href="#about">Обо мне</a>
   <a href="#prices">Съёмки</a>
+  <a href="#reviews">Отзывы</a>
   <a href="#contacts">Контакты</a>
   <span class="nav-sep" aria-hidden="true"></span>
   <a class="nav-cta" href="https://t.me/ya_nastya16" target="_blank" rel="noopener">Написать</a>
@@ -1301,6 +2003,40 @@ dialog.sess::backdrop{background:var(--ink-deep)}
     </article>
   </section>
 </div>
+
+<section class="reviews" id="reviews">
+  <div class="reviews-head reveal">
+    <div>
+      <p class="kicker">Отзывы</p>
+      <h2>Что говорят после <em class="em-accent">съёмки</em></h2>
+    </div>
+    <div class="reviews-summary">
+      <div class="rev-score-wrap">
+        <span class="rev-score-num" id="revAvgNum">5.0</span>
+        <div class="rev-score-meta">
+          <meter class="rating rating--md" id="revAvgMeter" min="0" max="5" value="5" aria-labelledby="revAvgLabel" aria-valuetext="5.0 из 5">5.0 из 5</meter>
+          <span class="rev-score-count" id="revAvgLabel">Загружаем отзывы…</span>
+        </div>
+      </div>
+      <button type="button" class="rev-open-btn" id="revOpenBtn">Оставить отзыв</button>
+    </div>
+  </div>
+
+  <div class="rev-toolbar reveal">
+    <div class="rev-filters" id="revFilters" role="group" aria-label="Фильтр отзывов по формату">
+      <button type="button" class="rev-filter-btn" data-filter="all" aria-pressed="true">Все <span class="rev-filter-count" data-count="all">0</span></button>
+      <button type="button" class="rev-filter-btn" data-filter="individual" aria-pressed="false">Индивидуальная <span class="rev-filter-count" data-count="individual">0</span></button>
+      <button type="button" class="rev-filter-btn" data-filter="reportage" aria-pressed="false">Репортажная <span class="rev-filter-count" data-count="reportage">0</span></button>
+    </div>
+    <span class="rev-status-note" id="revStatusNote"></span>
+  </div>
+
+  <ul class="rev-grid reveal" id="reviewsGrid" role="list"></ul>
+  <div class="rev-empty" id="revEmpty" hidden>В этом разделе пока нет отзывов — вы можете стать первым.</div>
+  <div class="rev-more-wrap" id="revMoreWrap" hidden>
+    <button type="button" class="rev-more-btn" id="revMoreBtn">Показать ещё отзывы</button>
+  </div>
+</section>
 </main>
 
 <footer class="contacts" id="contacts">
@@ -1355,6 +2091,93 @@ dialog.sess::backdrop{background:var(--ink-deep)}
   </div>
 </dialog>
 
+<dialog class="rev-dialog" id="reviewDialog" closedby="any" aria-labelledby="reviewDialogTitle">
+  <div class="rev-dlg-head">
+    <h1 class="rev-dlg-title" id="reviewDialogTitle">Оставить отзыв</h1>
+    <button type="button" class="rev-dlg-close" id="reviewDialogClose" aria-label="Закрыть окно отзыва">✕</button>
+  </div>
+
+  <form class="rev-form" id="reviewForm" novalidate>
+    <div class="rev-field">
+      <label class="rev-label" for="revName">Ваше имя <span class="rev-req" aria-hidden="true">*</span></label>
+      <span class="rev-hint" id="revNameHint">Например: Алина или Организаторы мероприятия (от 2 символов)</span>
+      <input class="rev-input" type="text" id="revName" name="name" autocomplete="name" required minlength="2" maxlength="60" aria-describedby="revNameHint" data-error="revNameError" autofocus>
+      <span class="rev-error" id="revNameError">Пожалуйста, укажите имя (минимум 2 символа).</span>
+    </div>
+
+    <fieldset class="rev-fieldset">
+      <legend>Формат съёмки <span class="rev-req" aria-hidden="true">*</span></legend>
+      <div class="rev-radio-group">
+        <div class="rev-radio-item">
+          <input type="radio" id="revTypeInd" name="shootType" value="individual" checked>
+          <label for="revTypeInd">Индивидуальная</label>
+        </div>
+        <div class="rev-radio-item">
+          <input type="radio" id="revTypeRep" name="shootType" value="reportage">
+          <label for="revTypeRep">Репортажная</label>
+        </div>
+        <div class="rev-radio-item">
+          <input type="radio" id="revTypeOther" name="shootType" value="other">
+          <label for="revTypeOther">Другое</label>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="rev-field">
+      <label class="rev-label" for="revSeries">Серия из портфолио (если есть)</label>
+      <select class="rev-select" id="revSeries" name="series">
+        <option value="">Без привязки к серии</option>
+        <option value="underground">Андеграунд</option>
+        <option value="golden-hour">Золотой час</option>
+        <option value="birthday">День рождения</option>
+        <option value="golden-autumn">Золотая осень</option>
+        <option value="winter-forest">Зимний лес</option>
+        <option value="mas-wrestling">Первенство России по мас-рестлингу</option>
+        <option value="diploma-ceremony">Вручение дипломов</option>
+      </select>
+    </div>
+
+    <div class="rev-field">
+      <label class="rev-label" for="revRating">Ваша оценка</label>
+      <div class="rev-rating-row">
+        <input class="rating rating--lg" type="range" id="revRating" name="rating" min="1" max="5" step="1" value="5" aria-valuetext="5 из 5 звёзд">
+        <output class="rev-rating-out" id="revRatingOut" for="revRating" aria-hidden="true">5 / 5</output>
+      </div>
+    </div>
+
+    <div class="rev-field">
+      <label class="rev-label" for="revText">Впечатления от съёмки <span class="rev-req" aria-hidden="true">*</span></label>
+      <div class="rev-char-row">
+        <span class="rev-hint" id="revTextHint">Как прошла съёмка и что запомнилось (от 10 символов)</span>
+        <span class="rev-char-count" id="revCharCount">0 / 800</span>
+      </div>
+      <textarea class="rev-textarea" id="revText" name="text" required minlength="10" maxlength="800" aria-describedby="revTextHint" data-error="revTextError"></textarea>
+      <span class="rev-error" id="revTextError">Напишите хотя бы пару слов о съёмке (минимум 10 символов).</span>
+    </div>
+
+    <input class="visually-hidden" type="text" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">
+
+    <button class="rev-submit" type="submit">Опубликовать отзыв</button>
+    <p class="rev-form-note">Отзыв сразу появится у вас на странице, а затем вы сможете в один клик отправить его Анастасии в Telegram для публикации для всех гостей.</p>
+  </form>
+
+  <div class="rev-success" id="reviewSuccess" hidden>
+    <span class="rev-success-badge">Готово</span>
+    <h2>Спасибо за тёплые слова!</h2>
+    <p id="revSuccessMsg">Ваш отзыв сохранён и уже виден в списке на этой странице. Чтобы он появился для всех посетителей сайта, отправьте его Анастасии в Telegram:</p>
+    <div class="rev-success-actions">
+      <a class="rev-btn-primary" id="revSendTg" href="https://t.me/ya_nastya16" target="_blank" rel="noopener">Отправить Анастасии в Telegram ↗</a>
+      <button type="button" class="rev-btn-secondary" id="revCopyText">Скопировать текст отзыва</button>
+      <button type="button" class="rev-btn-secondary" id="revDoneBtn">Вернуться к отзывам</button>
+    </div>
+    <details class="rev-owner-details">
+      <summary>Для владельца сайта: JSON для reviews.json</summary>
+      <pre class="rev-json-pre"><code id="revJsonOut"></code></pre>
+      <button type="button" class="rev-btn-secondary" id="revCopyJson">Скопировать JSON</button>
+    </details>
+  </div>
+</dialog>
+
 <script>
 // 1. Hero scroll-эффект + появление плавающей навигации и мобильной кнопки
 (function(){
@@ -1401,7 +2224,7 @@ dialog.sess::backdrop{background:var(--ink-deep)}
   u();
 
   // Подсветка активного раздела в меню
-  var sections=['about','prices','contacts']
+  var sections=['about','prices','reviews','contacts']
     .map(function(id){return document.getElementById(id)})
     .filter(Boolean);
   var navLinks=nav ? Array.from(nav.querySelectorAll('a[href^="#"]')) : [];
@@ -1717,7 +2540,8 @@ dialog.sess::backdrop{background:var(--ink-deep)}
 
     c.addEventListener('click',async function(){
       if(c.classList.contains('is-empty'))return;
-      lastTrigger=c;
+      lastTrigger=c._customTrigger || c;
+      c._customTrigger=null;
       currentTitle=c.dataset.title;
       document.body.classList.add('is-modal-open');
       if(fab)fab.style.visibility='hidden';
@@ -1747,6 +2571,606 @@ dialog.sess::backdrop{background:var(--ink-deep)}
 
   var yr=document.getElementById('copyYear');
   if(yr)yr.textContent=String(new Date().getFullYear());
+})();
+
+// 5. Система отзывов: загрузка reviews.json, фильтры, рейтинг, доступная форма и Telegram-отправка
+(function(){
+  var STORAGE_KEY='ya_nastya16_pending_reviews_v1';
+  var VISIBLE_STEP=6;
+  var TYPE_LABELS={
+    individual:'Индивидуальная',
+    reportage:'Репортажная',
+    other:'Съёмка'
+  };
+  var SERIES_TITLES={
+    'underground':'Андеграунд',
+    'golden-hour':'Золотой час',
+    'birthday':'День рождения',
+    'golden-autumn':'Золотая осень',
+    'winter-forest':'Зимний лес',
+    'mas-wrestling':'Первенство России по мас-рестлингу',
+    'diploma-ceremony':'Вручение дипломов'
+  };
+
+  var grid=document.getElementById('reviewsGrid');
+  var emptyEl=document.getElementById('revEmpty');
+  var moreWrap=document.getElementById('revMoreWrap');
+  var moreBtn=document.getElementById('revMoreBtn');
+  var avgNumEl=document.getElementById('revAvgNum');
+  var avgMeter=document.getElementById('revAvgMeter');
+  var avgLabel=document.getElementById('revAvgLabel');
+  var statusNote=document.getElementById('revStatusNote');
+  var filterBtns=Array.from(document.querySelectorAll('.rev-filter-btn'));
+  var openBtn=document.getElementById('revOpenBtn');
+
+  var dlg=document.getElementById('reviewDialog');
+  var dlgClose=document.getElementById('reviewDialogClose');
+  var form=document.getElementById('reviewForm');
+  var successBox=document.getElementById('reviewSuccess');
+  var nameInput=document.getElementById('revName');
+  var seriesSelect=document.getElementById('revSeries');
+  var ratingInput=document.getElementById('revRating');
+  var ratingOut=document.getElementById('revRatingOut');
+  var textInput=document.getElementById('revText');
+  var charCount=document.getElementById('revCharCount');
+  var sendTgLink=document.getElementById('revSendTg');
+  var copyTextBtn=document.getElementById('revCopyText');
+  var copyJsonBtn=document.getElementById('revCopyJson');
+  var jsonOut=document.getElementById('revJsonOut');
+  var doneBtn=document.getElementById('revDoneBtn');
+  var fab=document.getElementById('fabWrite');
+
+  if(!grid || !dlg || !form)return;
+
+  var publishedReviews=[];
+  var pendingReviews=loadPending();
+  var activeFilter='all';
+  var visibleLimit=VISIBLE_STEP;
+  var loadError=false;
+  var lastSubmittedText='';
+  var lastSubmittedJson='';
+
+  var supportsAttr=CSS.supports('width','attr(value type(<number>), 0)');
+  var supportsRound=CSS.supports('width','round(nearest, 1px, 1px)');
+  var supportsUserInvalid=CSS.supports('selector(:user-invalid)');
+  var dateFormatter='Intl' in window
+    ? new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'})
+    : null;
+
+  function pluralReviews(n){
+    var m10=n % 10, m100=n % 100;
+    if(m10===1 && m100!==11)return n+' отзыв';
+    if(m10>=2 && m10<=4 && (m100<12 || m100>14))return n+' отзыва';
+    return n+' отзывов';
+  }
+
+  function formatDate(iso){
+    if(!iso)return '';
+    var d=new Date(iso+'T12:00:00');
+    if(Number.isNaN(d.getTime()))return iso;
+    return dateFormatter ? dateFormatter.format(d) : iso;
+  }
+
+  function loadPending(){
+    try{
+      var raw=localStorage.getItem(STORAGE_KEY);
+      var parsed=raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    }catch(e){
+      return [];
+    }
+  }
+
+  function savePending(list){
+    try{
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(list));
+    }catch(e){}
+  }
+
+  function syncMeter(meter,val){
+    var safe=Math.min(5,Math.max(0,Number(val) || 0));
+    meter.setAttribute('value',String(safe));
+    meter.value=safe;
+    meter.setAttribute('aria-valuetext',safe.toFixed(1)+' из 5');
+    meter.textContent=safe.toFixed(1)+' из 5';
+    meter.style.setProperty('--min','0');
+    meter.style.setProperty('--max','5');
+    meter.style.setProperty('--control-value',String(safe));
+  }
+
+  function allReviews(){
+    var seenTexts=new Set(publishedReviews.map(function(r){
+      return (r.name||'').trim().toLowerCase()+'|'+(r.text||'').trim().toLowerCase();
+    }));
+    var activePending=pendingReviews.filter(function(r){
+      var key=(r.name||'').trim().toLowerCase()+'|'+(r.text||'').trim().toLowerCase();
+      return !seenTexts.has(key);
+    });
+    if(activePending.length !== pendingReviews.length){
+      pendingReviews=activePending;
+      savePending(pendingReviews);
+    }
+    var sortedPublished=publishedReviews.slice().sort(function(a,b){
+      return String(b.date||'').localeCompare(String(a.date||''));
+    });
+    return activePending.map(function(r){
+      return Object.assign({},r,{pending:true});
+    }).concat(sortedPublished);
+  }
+
+  function updateSummary(list){
+    var count=list.length;
+    if(!count){
+      avgNumEl.textContent='—';
+      syncMeter(avgMeter,0);
+      avgLabel.textContent=loadError
+        ? 'Откройте сайт по HTTP для загрузки отзывов'
+        : 'Пока нет отзывов';
+      return;
+    }
+    var sum=list.reduce(function(acc,r){return acc + (Number(r.rating) || 5)},0);
+    var avg=sum / count;
+    avgNumEl.textContent=avg.toFixed(1);
+    syncMeter(avgMeter,avg);
+    avgLabel.textContent='На основе '+pluralReviews(count);
+  }
+
+  function updateFilterCounts(list){
+    var counts={all:list.length,individual:0,reportage:0};
+    list.forEach(function(r){
+      if(r.shootType==='individual')counts.individual++;
+      else if(r.shootType==='reportage')counts.reportage++;
+    });
+    filterBtns.forEach(function(btn){
+      var key=btn.dataset.filter;
+      var badge=btn.querySelector('[data-count]');
+      if(badge && key in counts)badge.textContent=String(counts[key]);
+      btn.setAttribute('aria-pressed',key===activeFilter ? 'true' : 'false');
+    });
+  }
+
+  function createReviewCard(rev){
+    var li=document.createElement('li');
+    li.className='rev-card'+(rev.pending ? ' rev-card--pending' : '');
+
+    var top=document.createElement('div');
+    top.className='rev-card-top';
+
+    var meter=document.createElement('meter');
+    meter.className='rating';
+    meter.min=0;
+    meter.max=5;
+    meter.setAttribute('aria-label','Оценка: '+(Number(rev.rating)||5)+' из 5');
+    syncMeter(meter,Number(rev.rating)||5);
+    top.appendChild(meter);
+
+    var badges=document.createElement('div');
+    badges.style.display='flex';
+    badges.style.flexWrap='wrap';
+    badges.style.gap='6px';
+
+    if(rev.pending){
+      var pBadge=document.createElement('span');
+      pBadge.className='rev-pending-badge';
+      pBadge.textContent='Ожидает публикации';
+      badges.appendChild(pBadge);
+    }
+
+    var tag=document.createElement('span');
+    tag.className='rev-tag';
+    tag.textContent=TYPE_LABELS[rev.shootType] || TYPE_LABELS.other;
+    badges.appendChild(tag);
+    top.appendChild(badges);
+    li.appendChild(top);
+
+    var quote=document.createElement('blockquote');
+    quote.className='rev-quote';
+    quote.textContent='«'+String(rev.text||'').trim()+'»';
+    li.appendChild(quote);
+
+    var foot=document.createElement('div');
+    foot.className='rev-card-foot';
+
+    var authorRow=document.createElement('div');
+    authorRow.className='rev-author-row';
+    var author=document.createElement('span');
+    author.className='rev-author';
+    author.textContent=rev.name || 'Гость';
+    authorRow.appendChild(author);
+
+    if(rev.date){
+      var time=document.createElement('time');
+      time.className='rev-date';
+      time.dateTime=rev.date;
+      time.textContent=formatDate(rev.date);
+      authorRow.appendChild(time);
+    }
+    foot.appendChild(authorRow);
+
+    var seriesFolder=rev.series || '';
+    var seriesName=rev.seriesTitle || SERIES_TITLES[seriesFolder] || '';
+    if((seriesFolder && document.querySelector('.card[data-folder="'+seriesFolder+'"]')) || rev.pending){
+      var actions=document.createElement('div');
+      actions.className='rev-card-actions';
+
+      if(seriesFolder && document.querySelector('.card[data-folder="'+seriesFolder+'"]')){
+        var sBtn=document.createElement('button');
+        sBtn.type='button';
+        sBtn.className='rev-series-link';
+        sBtn.textContent='Серия: '+seriesName+' →';
+        sBtn.addEventListener('click',function(){
+          var targetCard=document.querySelector('.card[data-folder="'+seriesFolder+'"]');
+          if(targetCard){
+            targetCard._customTrigger=sBtn;
+            targetCard.click();
+          }
+        });
+        actions.appendChild(sBtn);
+      }
+
+      if(rev.pending){
+        var delBtn=document.createElement('button');
+        delBtn.type='button';
+        delBtn.className='rev-remove-draft';
+        delBtn.textContent='Удалить черновик';
+        delBtn.addEventListener('click',function(){
+          pendingReviews=pendingReviews.filter(function(item){return item.id!==rev.id});
+          savePending(pendingReviews);
+          renderReviews();
+        });
+        actions.appendChild(delBtn);
+      }
+      foot.appendChild(actions);
+    }
+
+    li.appendChild(foot);
+    return li;
+  }
+
+  function renderReviews(){
+    var all=allReviews();
+    updateSummary(all);
+    updateFilterCounts(all);
+
+    var filtered=activeFilter==='all'
+      ? all
+      : all.filter(function(r){return r.shootType===activeFilter});
+
+    grid.innerHTML='';
+    var shown=filtered.slice(0,visibleLimit);
+    shown.forEach(function(rev){
+      grid.appendChild(createReviewCard(rev));
+    });
+
+    emptyEl.hidden=filtered.length > 0;
+    if(filtered.length > visibleLimit){
+      moreWrap.hidden=false;
+      var left=filtered.length - visibleLimit;
+      moreBtn.textContent='Показать ещё ('+left+')';
+    }else{
+      moreWrap.hidden=true;
+    }
+
+    if(pendingReviews.length){
+      statusNote.textContent='У вас есть неподтверждённый отзыв — он виден только в этом браузере до публикации.';
+    }else if(loadError){
+      statusNote.textContent='Для загрузки reviews.json нужен HTTP-сервер (например, GitHub Pages).';
+    }else{
+      statusNote.textContent='';
+    }
+  }
+
+  filterBtns.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      activeFilter=btn.dataset.filter || 'all';
+      visibleLimit=VISIBLE_STEP;
+      renderReviews();
+    });
+  });
+
+  moreBtn.addEventListener('click',function(){
+    visibleLimit+=VISIBLE_STEP;
+    renderReviews();
+  });
+
+  // Интерактивный рейтинг (range) с превью наведения и фоллбэком attr()
+  function syncRating(){
+    var val=ratingInput.value || '5';
+    ratingInput.style.setProperty('--min','1');
+    ratingInput.style.setProperty('--max','5');
+    ratingInput.style.setProperty('--step','1');
+    ratingInput.style.setProperty('--control-value',val);
+    ratingInput.setAttribute('aria-valuetext',val+' из 5 звёзд');
+    if(ratingOut)ratingOut.value=val+' / 5';
+  }
+  function clearPreview(){
+    ratingInput.style.removeProperty('--pointer-x');
+    ratingInput.style.removeProperty('--_preview-value');
+  }
+  ratingInput.addEventListener('input',function(){
+    clearPreview();
+    syncRating();
+  });
+  ratingInput.addEventListener('pointermove',function(e){
+    if(e.pointerType==='touch' || ratingInput.disabled)return;
+    var rect=ratingInput.getBoundingClientRect();
+    if(!rect.width)return;
+    var norm=Math.min(1,Math.max(0,(e.clientX - rect.left) / rect.width));
+    ratingInput.style.setProperty('--pointer-x',String(norm));
+    if(!supportsRound || !supportsAttr){
+      var pv=Math.min(5,Math.max(1,Math.round(0.5 + norm * 5)));
+      ratingInput.style.setProperty('--_preview-value',String(pv));
+    }
+  });
+  ['pointerleave','pointercancel','blur'].forEach(function(ev){
+    ratingInput.addEventListener(ev,clearPreview);
+  });
+  addEventListener('blur',clearPreview);
+  syncRating();
+
+  // Счётчик символов
+  function syncCharCount(){
+    if(charCount)charCount.textContent=textInput.value.length+' / 800';
+  }
+  textInput.addEventListener('input',syncCharCount);
+  syncCharCount();
+
+  // Доступная валидация и синхронизация aria-invalid + live-region
+  var announcer=document.createElement('div');
+  announcer.setAttribute('aria-live','polite');
+  announcer.className='visually-hidden';
+  document.body.appendChild(announcer);
+  var announceTimer=null;
+  var announcedField=null;
+  var dirtyMap=new WeakMap();
+  var flagged=new WeakSet();
+  var announced=new WeakSet();
+
+  function linkError(el,shown){
+    var errId=el.dataset.error;
+    if(!errId)return;
+    var ids=(el.getAttribute('aria-describedby') || '').split(/\s+/).filter(function(id){
+      return id && id!==errId;
+    });
+    if(shown)ids.push(errId);
+    if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));
+    else el.removeAttribute('aria-describedby');
+  }
+
+  function announceError(el){
+    var err=document.getElementById(el.dataset.error);
+    if(!err)return;
+    var labelEl=el.labels && el.labels[0];
+    var label=labelEl ? labelEl.textContent.replace('*','').trim()+': ' : '';
+    clearTimeout(announceTimer);
+    announcer.textContent='';
+    announcedField=el;
+    announceTimer=setTimeout(function(){
+      announcer.textContent=label + err.textContent.trim();
+    },500);
+  }
+
+  function checkTrimmedValidity(el){
+    if(el===nameInput){
+      var len=el.value.trim().length;
+      el.setCustomValidity(len < 2 ? 'Укажите имя (минимум 2 символа).' : '');
+    }else if(el===textInput){
+      var tlen=el.value.trim().length;
+      el.setCustomValidity(tlen < 10 ? 'Напишите отзыв длиной от 10 символов.' : '');
+    }
+  }
+
+  function syncFieldAria(el,shouldAnnounce,forceShow){
+    if(!el || !el.matches || !el.matches('input, select, textarea'))return;
+    if(el.type==='radio' || el.name==='website')return;
+    checkTrimmedValidity(el);
+
+    var invalid;
+    if(supportsUserInvalid && !forceShow){
+      invalid=el.matches(':user-invalid');
+    }else if(!supportsUserInvalid){
+      var st=dirtyMap.get(el);
+      invalid=Boolean((forceShow || (st && st.hasBlurred && st.hasInteracted)) && !el.validity.valid);
+      el.classList.toggle('user-invalid-fallback',invalid);
+      el.classList.toggle('user-valid-fallback',Boolean((forceShow || (st && st.hasBlurred && st.hasInteracted)) && el.validity.valid));
+    }else{
+      invalid=!el.validity.valid;
+      if(invalid)el.classList.add('user-invalid-fallback');
+    }
+
+    if(invalid){
+      if(shouldAnnounce && !announced.has(el)){
+        announceError(el);
+        announced.add(el);
+      }
+      el.setAttribute('aria-invalid','true');
+      linkError(el,true);
+      flagged.add(el);
+    }else if(flagged.has(el) || el.getAttribute('aria-invalid')!=='true'){
+      el.classList.remove('user-invalid-fallback');
+      el.setAttribute('aria-invalid','false');
+      linkError(el,false);
+      flagged.delete(el);
+      announced.delete(el);
+      if(announcedField===el){
+        clearTimeout(announceTimer);
+        announcer.textContent='';
+      }
+    }
+  }
+
+  [nameInput,textInput].forEach(function(el){
+    el.setAttribute('aria-invalid','false');
+    el.addEventListener('blur',function(){
+      var st=dirtyMap.get(el) || {hasInteracted:false,hasBlurred:false};
+      st.hasBlurred=true;
+      dirtyMap.set(el,st);
+      syncFieldAria(el,true,false);
+    });
+    el.addEventListener('input',function(){
+      var st=dirtyMap.get(el) || {hasInteracted:false,hasBlurred:false};
+      st.hasInteracted=true;
+      dirtyMap.set(el,st);
+      checkTrimmedValidity(el);
+      if(el.validity.valid){
+        el.classList.remove('user-invalid-fallback');
+      }
+      if(el.getAttribute('aria-invalid')==='true' || !supportsUserInvalid){
+        syncFieldAria(el,false,false);
+      }
+    });
+  });
+
+  // Модальное окно отзыва: открытие, закрытие, light-dismiss фоллбэк
+  function resetDialogView(){
+    form.reset();
+    form.hidden=false;
+    successBox.hidden=true;
+    [nameInput,textInput].forEach(function(el){
+      dirtyMap.delete(el);
+      flagged.delete(el);
+      announced.delete(el);
+      el.setCustomValidity('');
+      el.classList.remove('user-invalid-fallback','user-valid-fallback');
+      el.setAttribute('aria-invalid','false');
+      linkError(el,false);
+    });
+    ratingInput.value='5';
+    syncRating();
+    syncCharCount();
+  }
+
+  openBtn.addEventListener('click',function(){
+    resetDialogView();
+    if(fab)fab.style.visibility='hidden';
+    dlg.showModal();
+  });
+  dlgClose.addEventListener('click',function(){dlg.close()});
+  doneBtn.addEventListener('click',function(){dlg.close()});
+  dlg.addEventListener('close',function(){
+    if(fab)fab.style.visibility='';
+  });
+
+  if(!('closedBy' in HTMLDialogElement.prototype)){
+    var outside=function(e){
+      var r=dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    var pressedOutside=false;
+    dlg.addEventListener('pointerdown',function(e){pressedOutside=outside(e)});
+    dlg.addEventListener('pointerup',function(e){
+      if(pressedOutside && outside(e))dlg.close();
+      pressedOutside=false;
+    });
+  }
+
+  // Отправка формы
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var honey=form.elements.website && form.elements.website.value;
+    if(honey){
+      form.hidden=true;
+      successBox.hidden=false;
+      return;
+    }
+
+    checkTrimmedValidity(nameInput);
+    checkTrimmedValidity(textInput);
+
+    var firstInvalid=null;
+    [nameInput,textInput].forEach(function(el){
+      if(!el.validity.valid){
+        announced.add(el);
+        syncFieldAria(el,false,true);
+        if(!firstInvalid)firstInvalid=el;
+      }else{
+        syncFieldAria(el,false,false);
+      }
+    });
+    if(firstInvalid){
+      firstInvalid.focus();
+      return;
+    }
+
+    var fd=new FormData(form);
+    var name=String(fd.get('name')||'').trim();
+    var shootType=String(fd.get('shootType')||'individual');
+    var series=String(fd.get('series')||'');
+    var seriesTitle=series ? (SERIES_TITLES[series] || '') : '';
+    var rating=Number(fd.get('rating')||5);
+    var text=String(fd.get('text')||'').trim();
+    var today=new Date().toISOString().slice(0,10);
+
+    var reviewObj={
+      id:'rev-'+Date.now(),
+      name:name,
+      shootType:shootType,
+      series:series,
+      seriesTitle:seriesTitle,
+      rating:rating,
+      date:today,
+      text:text
+    };
+
+    pendingReviews.unshift(reviewObj);
+    savePending(pendingReviews);
+    activeFilter='all';
+    visibleLimit=VISIBLE_STEP;
+    renderReviews();
+
+    var stars='★'.repeat(rating)+'☆'.repeat(5-rating);
+    var tgLines=[
+      'Привет, Настя! Хочу оставить отзыв для сайта:',
+      '',
+      'Имя: '+name,
+      'Формат: '+(TYPE_LABELS[shootType] || 'Съёмка')+(seriesTitle ? ' ('+seriesTitle+')' : ''),
+      'Оценка: '+rating+'/5 '+stars,
+      '',
+      text
+    ];
+    lastSubmittedText=tgLines.join('\n');
+    lastSubmittedJson=JSON.stringify(reviewObj,null,2);
+
+    sendTgLink.href='https://t.me/ya_nastya16?text='+encodeURIComponent(lastSubmittedText);
+    jsonOut.textContent=lastSubmittedJson;
+    copyTextBtn.textContent='Скопировать текст отзыва';
+    copyJsonBtn.textContent='Скопировать JSON';
+
+    form.hidden=true;
+    successBox.hidden=false;
+    sendTgLink.focus();
+  });
+
+  function wireCopy(btn,getText,defaultLabel){
+    btn.addEventListener('click',async function(){
+      var val=getText();
+      if(!val)return;
+      try{
+        await navigator.clipboard.writeText(val);
+        btn.textContent='Скопировано ✓';
+        setTimeout(function(){btn.textContent=defaultLabel},2200);
+      }catch(e){
+        btn.textContent='Не удалось скопировать';
+      }
+    });
+  }
+  wireCopy(copyTextBtn,function(){return lastSubmittedText},'Скопировать текст отзыва');
+  wireCopy(copyJsonBtn,function(){return lastSubmittedJson},'Скопировать JSON');
+
+  // Загрузка отзывов из reviews.json
+  fetch('reviews.json',{cache:'no-cache'})
+    .then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json();
+    })
+    .then(function(data){
+      if(Array.isArray(data))publishedReviews=data;
+      renderReviews();
+    })
+    .catch(function(){
+      loadError=true;
+      renderReviews();
+    });
 })();
 </script>
 </body>
